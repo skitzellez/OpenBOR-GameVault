@@ -27,7 +27,7 @@ extern int openbor_main(int argc, char *argv[]);   /* OpenBOR's main (sdlport.c)
 /* "<...>\Local\Packages\<name>_<publisher id>\LocalState\" -> "<...>\Local\Publishers\<publisher id>\games\openbor" */
 char xbox_openbor_home[MAX_PATH * 2];
 
-/* Diagnostics stay in player builds: xbox_log.txt in the app's LocalState (OpenBOR/OpenBOR) */
+/* Diagnostics stay in player builds: xbox_log.txt in the shared games\openbor folder (LocalState when not packaged) */
 static char log_path[MAX_PATH * 2];
 
 void xbox_log(const char *fmt, ...)
@@ -93,6 +93,13 @@ static void find_home(void)
     snprintf(sub, sizeof(sub), "%s\\..", xbox_openbor_home);
     CreateDirectoryA(sub, NULL);
     CreateDirectoryA(xbox_openbor_home, NULL);
+    /* Game Vault (12-03): the logs beside the games' folder, in the family's shared folder, where Game Vault's
+     * problem reports pick them up (xbox_log.txt here, OpenBOR's own Logs\OpenBorLog.txt below it: chdir to
+     * xbox_log_dir). In LocalState no report ever had one, while most OpenBOR starts closed within seconds. */
+    if (strstr(xbox_openbor_home, "\\Publishers\\")) {
+        snprintf(log_path, sizeof(log_path), "%s\\xbox_log.txt", xbox_openbor_home);
+        DeleteFileA(log_path);
+    }
 }
 
 static FILETIME launch_time;
