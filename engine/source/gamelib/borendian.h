@@ -25,13 +25,12 @@ typedef s16                 SInt16;
 typedef u16                 UInt16;
 typedef s32                 SInt32;
 typedef u32                 UInt32;
-#ifdef __x86_64__
-typedef signed long         SInt64;
-typedef unsigned long       UInt64;
-#else
-typedef signed long long    SInt64;
-typedef unsigned long long  UInt64;
-#endif
+/* Game Vault (Xbox): "long" is 32 bits on 64-bit Windows (LLP64), so with "unsigned long" here Swap64 cut every
+ * value to 32 bits, the PNG signature check never matched and no PNG image loaded (most modules stopped at once with
+ * "Unable to load file ...png"). Fixed-width types are 64 bits everywhere. */
+#include <stdint.h>
+typedef int64_t             SInt64;
+typedef uint64_t            UInt64;
 
 #ifndef __inline__
 #define __inline__ __inline
