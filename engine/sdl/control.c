@@ -87,18 +87,21 @@ static unsigned xbox_pad_read(int i)
 	return bits;
 }
 
-/* Hold View + Menu 2 seconds: back to Game Vault, as in every emulator of the family. Also when another game was
+/* Hold View + Menu, or Menu + LB + RB, 2 seconds: back to Game Vault, as in every emulator of the family. Also when another game was
  * chosen in Game Vault while this app waited in the background (the app cannot restart itself). */
 static void xbox_pad_frame(void)
 {
 	static Uint32 held_since;
 	static Uint32 last_check;
 	const unsigned combo = (1u << XB_VIEW) | (1u << XB_MENU);
+	/* Game Vault 12-07 (bizzle6791 10-28: one combo back to Game Vault in every emulator): Menu + LB + RB too */
+	const unsigned quick = (1u << XB_MENU) | (1u << XB_LB) | (1u << XB_RB);
 	Uint32 now = SDL_GetTicks();
 	int i, held = 0;
 	for(i = 0; i < JOY_LIST_TOTAL; i++)
 	{
 		if((xb_before[i] & combo) == combo) held = 1;
+		if((xb_before[i] & quick) == quick && !(xb_before[i] & (1u << XB_VIEW))) held = 1;
 	}
 	if(!held) held_since = 0;
 	else if(!held_since) held_since = now;
