@@ -68,6 +68,13 @@ void initSDL()
 		borExit(0);
 	}
 	SDL_ShowCursor(SDL_DISABLE);
+#ifdef XBOX_UWP
+	{
+		/* how the last run ended (xbox_main.c): suspended / running again */
+		extern int SDLCALL xbox_lifecycle_watch(void *data, SDL_Event *event);
+		SDL_AddEventWatch(xbox_lifecycle_watch, NULL);
+	}
+#endif
 	//atexit(SDL_Quit); //White Dragon: use SDL_Quit() into sdlport.c it's best practice!
 
 #ifdef LOADGL

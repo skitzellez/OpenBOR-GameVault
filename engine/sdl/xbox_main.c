@@ -156,6 +156,68 @@ int xbox_launch_changed(void)
     return launch_stamp(&now) && CompareFileTime(&now, &launch_time) != 0;
 }
 
+/* A launcher in the package may start OpenBOR from this module (OpenBORTopMain, below) and pass this table */
+typedef struct {
+    unsigned size, version;
+    void (*log)(const wchar_t *line);
+    const char *(*av_version_info)(void);
+    const wchar_t *local_folder;
+    unsigned char *top_base;
+    unsigned long long top_size;
+    const wchar_t *top_version;
+    const wchar_t *top_from;
+    void (*mark_good)(void);
+    void (*set_crash_filter)(long (*filter)(void *exception_pointers));
+} xb_base_api;
+static const xb_base_api *gv_base;
+
+/* how the last run ended (LocalState\run_state.txt): running, closed, suspended or crashed */
+void xbox_run_state(const char *state)
+{
+    if (!gv_base || !gv_base->local_folder) {
+        return;
+    }
+    wchar_t path[MAX_PATH * 2];
+    _snwprintf(path, MAX_PATH * 2, L"%ls\\run_state.txt", gv_base->local_folder);
+    path[MAX_PATH * 2 - 1] = 0;
+    HANDLE f = CreateFile2(path, GENERIC_WRITE, 0, CREATE_ALWAYS, NULL);
+    if (f == INVALID_HANDLE_VALUE) {
+        return;
+    }
+    DWORD written = 0;
+    WriteFile(f, state, (DWORD)strlen(state), &written, NULL);
+    FlushFileBuffers(f);
+    CloseHandle(f);
+}
+
+/* SDL's app events (SDL2 numbers, the struct starts with the type): suspended / running again */
+int __cdecl xbox_lifecycle_watch(void *data, void *event)
+{
+    (void)data;
+    const unsigned type = *(const unsigned *)event;
+    if (type == 0x103) {   /* SDL_APP_WILLENTERBACKGROUND */
+        xbox_run_state("suspended");
+    } else if (type == 0x106) {   /* SDL_APP_DIDENTERFOREGROUND */
+        xbox_run_state("running");
+    }
+    return 1;
+}
+
+static long gv_crash_marker(void *exception_pointers)
+{
+    (void)exception_pointers;
+    xbox_run_state("crashed");
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
+static DWORD WINAPI gv_mark_good(void *unused)
+{
+    (void)unused;
+    Sleep(45000);
+    gv_base->mark_good();
+    return 0;
+}
+
 int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmdline, int show)
 {
     (void)inst; (void)prev; (void)cmdline; (void)show;
@@ -172,4 +234,22 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmdline, int show)
         set_hint("SDL_RENDER_DRIVER", "direct3d12");
     }
     return run_app(0, NULL, run_openbor, NULL);
+}
+
+__declspec(dllexport) int OpenBORTopMain(const xb_base_api *api)
+{
+    gv_base = api;
+    if (api->version >= 2) {
+        xbox_run_state("running");
+        if (api->set_crash_filter) {
+            api->set_crash_filter(gv_crash_marker);
+        }
+        if (api->mark_good) {
+            HANDLE t = CreateThread(NULL, 0, gv_mark_good, NULL, 0, NULL);
+            if (t) {
+                CloseHandle(t);
+            }
+        }
+    }
+    return WinMain(NULL, NULL, NULL, 0);
 }

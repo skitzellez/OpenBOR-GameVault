@@ -56,6 +56,10 @@ char* AndroidRoot(char *relPath)
 void borExit(int reset)
 {
 #ifdef XBOX_UWP
+	{
+		extern void xbox_run_state(const char *state);
+		xbox_run_state("closed");
+	}
 	SDL_OpenURL("gamevault:?from=openbor");   /* Xbox: closing goes back to Game Vault */
 #endif
 #ifdef GP2X
