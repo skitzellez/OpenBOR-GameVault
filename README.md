@@ -62,6 +62,7 @@ This app uses OpenBOR Build 7533 (2024), which plays older games as well as many
 
 - The OpenBOR engine: © Roel van Mastbergen & Senile Team, the OpenBOR Team and contributors. BSD-3-Clause, see [LICENSE](LICENSE). The project's own readme is kept as [README.upstream.md](README.upstream.md).
 - Xbox port: Skitzelles. Files in `xbox/`, `cmake/xbox.cmake`, `engine/sdl/xbox_main.c` and `engine/sdl/xbox_audio.c`.
+- SDL3 on the Xbox: [SDL3-UWP](https://github.com/XboxEmulationHub/SDL3-UWP) by SternXD (XboxEmulationHub).
 - Other libraries used and their licences: [xbox/licenses](xbox/licenses).
 
 This is a modified version of OpenBOR, not made or supported by the OpenBOR Team. Please report problems with this app to Game Vault, not to them.
